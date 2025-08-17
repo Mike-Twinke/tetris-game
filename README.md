@@ -178,10 +178,8 @@ moveSound = createBeepSound(audioContext, 800, 0.1); // Частота, длит
 
 ## 📞 Контакты
 
-- **Автор**: [Ваше имя](https://github.com/your-username)
-- **Email**: your.email@example.com
-- **GitHub**: [@your-username](https://github.com/your-username)
-- **Веб-сайт**: [https://your-website.com](https://your-website.com)
+- **Автор**: MikeTwinke
+- **Email**: miketwinke@gmail.com
 
 ## 🌟 Поддержите проект
 
