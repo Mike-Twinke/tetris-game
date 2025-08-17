@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тетрис - Веб-версия</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            color: #4a4a4a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(255, 182, 193, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 218, 185, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(173, 216, 230, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.1));
+        }
+
+        .game-board {
+            border: 8px solid #ffb6c1;
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            box-shadow: 
+                0 0 30px rgba(255, 182, 193, 0.4),
+                inset 0 0 20px rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-board::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .info-panel {
+            background: linear-gradient(145deg, #fff8fa, #ffeef2, #fff0f5);
+            padding: 20px;
+            border-radius: 25px;
+            border: 3px solid #ffc0cb;
+            min-width: 240px;
+            box-shadow: 
+                0 10px 25px rgba(255, 182, 193, 0.2),
+                0 5px 15px rgba(255, 192, 203, 0.1),
+                inset 0 2px 10px rgba(255, 255, 255, 0.8);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-panel::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -20%;
+            width: 140%;
+            height: 140%;
+            background: 
+                radial-gradient(ellipse at center, rgba(255, 182, 193, 0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 30% 30%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            animation: gentleFloat 8s ease-in-out infinite;
+        }
+
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(1deg); }
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .next-piece {
+            margin: 15px 0;
+            text-align: center;
+            width: 100%;
+        }
+
+        .next-piece h3 {
+            margin-bottom: 12px;
+            color: #ff69b4;
+            font-size: 1.2em;
+            text-shadow: 2px 2px 6px rgba(255, 105, 180, 0.2);
+            position: relative;
+            z-index: 1;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .next-piece h3::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #ff69b4, #ffb6c1, #ff69b4);
+            border-radius: 2px;
+            animation: rainbow 3s ease-in-out infinite;
+            box-shadow: 0 1px 6px rgba(255, 105, 180, 0.3);
+        }
+
+        .next-piece canvas {
+            border: 3px solid #ffc0cb;
+            background: linear-gradient(145deg, #fff8fa, #ffeef2, #fff0f5);
+            margin: 15px auto;
+            display: block;
+            border-radius: 18px;
+            box-shadow: 
+                0 8px 20px rgba(255, 182, 193, 0.25),
+                0 4px 12px rgba(255, 192, 203, 0.15),
+                inset 0 2px 10px rgba(255, 255, 255, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .next-piece canvas::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .score-info {
+            margin: 15px 0;
+            text-align: center;
+            width: 100%;
+        }
+
+        .score-info h3 {
+            margin-bottom: 12px;
+            color: #ff69b4;
+            font-size: 1.2em;
+            text-shadow: 2px 2px 6px rgba(255, 105, 180, 0.2);
+            position: relative;
+            z-index: 1;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .score-info p {
+            margin-bottom: 12px;
+            color: #4a4a4a;
+            font-weight: 600;
+            font-size: 1.0em;
+            text-shadow: 1px 1px 3px rgba(255, 255, 255, 0.9);
+            position: relative;
+            z-index: 1;
+            line-height: 1.3;
+            text-align: center;
+            width: 100%;
+        }
+
+        .score-info h3::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #ff69b4, #ffb6c1, #ff69b4);
+            border-radius: 2px;
+            animation: rainbow 3s ease-in-out infinite;
+            box-shadow: 0 1px 6px rgba(255, 105, 180, 0.3);
+        }
+
+        @keyframes rainbow {
+            0%, 100% { 
+                filter: hue-rotate(0deg);
+                transform: scaleX(1);
+            }
+            50% { 
+                filter: hue-rotate(180deg);
+                transform: scaleX(1.1);
+            }
+        }
+
+        .controls {
+            margin: 15px 0;
+            text-align: center;
+            width: 100%;
+        }
+
+        .controls h3 {
+            margin-bottom: 12px;
+            color: #ff69b4;
+            font-size: 1.2em;
+            text-shadow: 2px 2px 6px rgba(255, 105, 180, 0.2);
+            position: relative;
+            z-index: 1;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .controls h3::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #ff69b4, #ffb6c1, #ff69b4);
+            border-radius: 2px;
+            animation: rainbow 3s ease-in-out infinite;
+            box-shadow: 0 1px 6px rgba(255, 105, 180, 0.3);
+        }
+
+        .controls div {
+            margin-bottom: 12px;
+            color: #4a4a4a;
+            font-weight: 600;
+            font-size: 0.95em;
+            text-shadow: 1px 1px 3px rgba(255, 255, 255, 0.9);
+            position: relative;
+            z-index: 1;
+            line-height: 1.3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-align: center;
+        }
+
+        .control-key {
+            background: linear-gradient(145deg, #ffe4e1, #ffb6c1, #ffc0cb);
+            padding: 8px 14px;
+            border-radius: 18px;
+            margin: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 36px;
+            border: 2px solid #ff69b4;
+            color: #4a4a4a;
+            font-weight: bold;
+            font-size: 0.9em;
+            box-shadow: 
+                0 5px 15px rgba(255, 105, 180, 0.25),
+                0 3px 8px rgba(255, 182, 193, 0.2),
+                inset 0 2px 8px rgba(255, 255, 255, 0.6);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .control-key:hover {
+            transform: translateY(-3px) scale(1.08);
+            box-shadow: 
+                0 10px 30px rgba(255, 105, 180, 0.35),
+                0 5px 15px rgba(255, 182, 193, 0.3),
+                inset 0 2px 8px rgba(255, 255, 255, 0.7);
+            border-color: #ff1493;
+        }
+
+        .control-key::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, transparent 60%);
+            opacity: 0;
+            transition: all 0.4s ease;
+            transform: scale(0.5);
+        }
+
+        .control-key:hover::before {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, #ffe4e1, #ffb6c1);
+            padding: 50px;
+            border-radius: 30px;
+            border: 6px solid #ff69b4;
+            text-align: center;
+            display: none;
+            z-index: 1000;
+            box-shadow: 
+                0 20px 60px rgba(255, 105, 180, 0.4),
+                inset 0 0 30px rgba(255, 255, 255, 0.5);
+            animation: shake 0.5s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+            25% { transform: translate(-50%, -50%) rotate(-2deg); }
+            75% { transform: translate(-50%, -50%) rotate(2deg); }
+        }
+
+        .game-over h2 {
+            color: #ff1493;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 3px 3px 6px rgba(255, 20, 147, 0.3);
+            background: linear-gradient(45deg, #ff1493, #ff69b4, #ff1493);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-over p {
+            color: #4a4a4a;
+            font-size: 1.3em;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.8);
+            margin-bottom: 25px;
+        }
+
+        .game-over button {
+            background: linear-gradient(145deg, #ff1493, #ff69b4);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            border-radius: 25px;
+            font-size: 1.3em;
+            cursor: pointer;
+            margin-top: 30px;
+            font-weight: bold;
+            box-shadow: 
+                0 8px 25px rgba(255, 20, 147, 0.4),
+                inset 0 2px 5px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-over button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .game-over button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 
+                0 12px 35px rgba(255, 20, 147, 0.5),
+                inset 0 2px 5px rgba(255, 255, 255, 0.3);
+        }
+
+        .game-over button:hover::before {
+            left: 100%;
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, #fff5f5, #ffe4e1);
+            padding: 50px;
+            border-radius: 30px;
+            border: 6px solid #ffb6c1;
+            text-align: center;
+            z-index: 1000;
+            box-shadow: 
+                0 20px 60px rgba(255, 182, 193, 0.4),
+                inset 0 0 30px rgba(255, 255, 255, 0.5);
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        .start-screen h1 {
+            color: #ff69b4;
+            margin-bottom: 20px;
+            font-size: 3em;
+            text-shadow: 3px 3px 6px rgba(255, 105, 180, 0.3);
+            background: linear-gradient(45deg, #ff69b4, #ffb6c1, #ff69b4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: colorShift 4s ease-in-out infinite;
+        }
+
+        .start-screen p {
+            color: #4a4a4a;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.8);
+            margin-bottom: 30px;
+        }
+
+        @keyframes colorShift {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(30deg); }
+        }
+
+        .start-screen button {
+            background: linear-gradient(145deg, #ff69b4, #ffb6c1);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            border-radius: 25px;
+            font-size: 1.3em;
+            cursor: pointer;
+            margin-top: 30px;
+            font-weight: bold;
+            box-shadow: 
+                0 8px 25px rgba(255, 105, 180, 0.4),
+                inset 0 2px 5px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-screen button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .start-screen button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 
+                0 12px 35px rgba(255, 105, 180, 0.5),
+                inset 0 2px 5px rgba(255, 255, 255, 0.3);
+        }
+
+        .start-screen button:hover::before {
+            left: 100%;
+        }
+
+        .pause-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, #fffacd, #f0e68c);
+            padding: 40px;
+            border-radius: 25px;
+            border: 5px solid #ffd700;
+            text-align: center;
+            display: none;
+            z-index: 999;
+            box-shadow: 
+                0 15px 45px rgba(255, 215, 0, 0.4),
+                inset 0 0 25px rgba(255, 255, 255, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.02); }
+        }
+
+        .pause-overlay h2 {
+            color: #ff8c00;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-shadow: 2px 2px 4px rgba(255, 140, 0, 0.3);
+        }
+
+        .pause-overlay p {
+            color: #8b4513;
+            margin-bottom: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .language-switcher {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .language-switcher button {
+            background: linear-gradient(145deg, #ffe4e1, #ffb6c1);
+            color: #4a4a4a;
+            border: 3px solid #ff69b4;
+            padding: 12px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin: 0;
+            box-shadow: 
+                0 6px 20px rgba(255, 105, 180, 0.3),
+                inset 0 2px 5px rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .language-switcher button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .language-switcher button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 
+                0 8px 25px rgba(255, 105, 180, 0.4),
+                inset 0 2px 5px rgba(255, 255, 255, 0.5);
+        }
+
+        .language-switcher button:hover::before {
+            left: 100%;
+        }
+
+        .language-switcher button.active {
+            background: linear-gradient(145deg, #ff69b4, #ff1493);
+            color: white;
+            border-color: #ff1493;
+            box-shadow: 
+                0 8px 25px rgba(255, 105, 180, 0.5),
+                inset 0 2px 5px rgba(255, 255, 255, 0.3);
+            animation: activeGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes activeGlow {
+            0%, 100% { box-shadow: 0 8px 25px rgba(255, 105, 180, 0.5), inset 0 2px 5px rgba(255, 255, 255, 0.3); }
+            50% { box-shadow: 0 8px 25px rgba(255, 105, 180, 0.8), inset 0 2px 5px rgba(255, 255, 255, 0.5); }
+        }
+
+        .sound-btn {
+            background: linear-gradient(145deg, #ffe4e1, #ffb6c1, #ffc0cb);
+            color: #4a4a4a;
+            border: 3px solid #ff69b4;
+            padding: 12px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin: 0;
+            box-shadow: 
+                0 8px 25px rgba(255, 105, 180, 0.25),
+                0 4px 12px rgba(255, 182, 193, 0.2),
+                inset 0 2px 8px rgba(255, 255, 255, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sound-btn.muted {
+            background: linear-gradient(145deg, #d3d3d3, #c0c0c0);
+            border-color: #808080;
+            color: #666;
+        }
+
+        .sound-btn:hover {
+            transform: translateY(-4px) scale(1.08);
+            box-shadow: 
+                0 12px 35px rgba(255, 105, 180, 0.35),
+                0 6px 20px rgba(255, 182, 193, 0.3),
+                inset 0 2px 8px rgba(255, 255, 255, 0.7);
+            border-color: #ff1493;
+        }
+
+        .sound-btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, transparent 60%);
+            opacity: 0;
+            transition: all 0.4s ease;
+            transform: scale(0.5);
+        }
+
+        .sound-btn:hover::before {
+            opacity: 1;
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div class="language-switcher">
+        <button id="langRu" onclick="setLanguage('ru')" class="active">🇷🇺 Русский</button>
+        <button id="langEn" onclick="setLanguage('en')">🇺🇸 English</button>
+        <button id="soundToggle" onclick="toggleSound()" class="sound-btn">🔊</button>
+    </div>
+
+    <div class="start-screen" id="startScreen">
+        <h1>🎮 ТЕТРИС</h1>
+        <p>Классическая игра в веб-версии</p>
+        <button onclick="startGame()">Начать игру</button>
+    </div>
+
+    <div class="game-container" id="gameContainer" style="display: none;">
+        <canvas id="gameCanvas" class="game-board" width="300" height="600"></canvas>
+        
+        <div class="info-panel">
+            <div class="next-piece">
+                <h3>Следующая фигура</h3>
+                <canvas id="nextCanvas" width="120" height="120"></canvas>
+            </div>
+            
+            <div class="score-info">
+                <h3>Счет</h3>
+                <p>Очки: <span id="score">0</span></p>
+                <p>Уровень: <span id="level">1</span></p>
+                <p>Линии: <span id="lines">0</span></p>
+            </div>
+            
+            <div class="controls">
+                <h3>Управление</h3>
+                <div><span class="control-key">←</span> <span class="control-key">→</span> Движение</div>
+                <div><span class="control-key">↑</span> Поворот</div>
+                <div><span class="control-key">↓</span> Быстрое падение</div>
+                <div><span class="control-key">Пробел</span> Мгновенное падение</div>
+                <div><span class="control-key">P</span> Пауза</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>GAME OVER</h2>
+        <p>Финальный счет: <span id="finalScore">0</span></p>
+        <button onclick="restartGame()">Играть снова</button>
+    </div>
+
+    <div class="pause-overlay" id="pauseOverlay">
+        <h2>⏸️ ПАУЗА</h2>
+        <p>Нажмите P для продолжения</p>
+    </div>
+
+    <script>
+        // Константы игры
+        const BOARD_WIDTH = 10;
+        const BOARD_HEIGHT = 20;
+        const BLOCK_SIZE = 30;
+        const COLORS = {
+            'I': '#00BFFF', // Яркий голубой
+            'O': '#FFD700', // Золотистый (оставляем)
+            'T': '#9370DB', // Средне-фиолетовый
+            'S': '#32CD32', // Лаймовый зеленый
+            'Z': '#FF69B4', // Горячий розовый
+            'J': '#4169E1', // Королевский синий
+            'L': '#FF8C00'  // Темно-оранжевый
+        };
+
+        // Фигуры тетриса
+        const PIECES = {
+            'I': [
+                [['I', 'I', 'I', 'I']],
+                [['I'], ['I'], ['I'], ['I']]
+            ],
+            'O': [
+                [['O', 'O'], ['O', 'O']]
+            ],
+            'T': [
+                [[' ', 'T', ' '], ['T', 'T', 'T']],
+                [['T', ' '], ['T', 'T'], ['T', ' ']],
+                [['T', 'T', 'T'], [' ', 'T', ' ']],
+                [[' ', 'T'], ['T', 'T'], [' ', 'T']]
+            ],
+            'S': [
+                [[' ', 'S', 'S'], ['S', 'S', ' ']],
+                [['S', ' '], ['S', 'S'], [' ', 'S']]
+            ],
+            'Z': [
+                [['Z', 'Z', ' '], [' ', 'Z', 'Z']],
+                [[' ', 'Z'], ['Z', 'Z'], ['Z', ' ']]
+            ],
+            'J': [
+                [['J', ' ', ' '], ['J', 'J', 'J']],
+                [['J', 'J'], ['J', ' '], ['J', ' ']],
+                [['J', 'J', 'J'], [' ', ' ', 'J']],
+                [[' ', 'J'], [' ', 'J'], ['J', 'J']]
+            ],
+            'L': [
+                [[' ', ' ', 'L'], ['L', 'L', 'L']],
+                [['L', ' '], ['L', ' '], ['L', 'L']],
+                [['L', 'L', 'L'], ['L', ' ', ' ']],
+                [['L', 'L'], [' ', 'L'], [' ', 'L']]
+            ]
+        };
+
+        // Переводы
+        const TRANSLATIONS = {
+            ru: {
+                title: '🎮 ТЕТРИС',
+                subtitle: 'Классическая игра в веб-версии',
+                startButton: 'Начать игру',
+                nextPiece: 'Следующая фигура',
+                score: 'Счет',
+                points: 'Очки',
+                level: 'Уровень',
+                lines: 'Линии',
+                controls: 'Управление',
+                movement: 'Движение',
+                rotation: 'Поворот',
+                fastDrop: 'Быстрое падение',
+                instantDrop: 'Мгновенное падение',
+                pause: 'Пауза',
+                spacebar: 'Пробел',
+                gameOver: 'GAME OVER',
+                finalScore: 'Финальный счет',
+                playAgain: 'Играть снова',
+                pauseTitle: '⏸️ ПАУЗА',
+                pauseText: 'Нажмите P для продолжения'
+            },
+            en: {
+                title: '🎮 TETRIS',
+                subtitle: 'Classic game in web version',
+                startButton: 'Start Game',
+                nextPiece: 'Next Piece',
+                score: 'Score',
+                points: 'Points',
+                level: 'Level',
+                lines: 'Lines',
+                controls: 'Controls',
+                movement: 'Movement',
+                rotation: 'Rotation',
+                fastDrop: 'Fast Drop',
+                instantDrop: 'Instant Drop',
+                pause: 'Pause',
+                spacebar: 'Space',
+                gameOver: 'GAME OVER',
+                finalScore: 'Final Score',
+                playAgain: 'Play Again',
+                pauseTitle: '⏸️ PAUSED',
+                pauseText: 'Press P to continue'
+            }
+        };
+
+        let currentLanguage = 'ru';
+
+        // Звуковые переменные
+        let soundEnabled = true;
+        let backgroundMusic = null;
+        let moveSound = null;
+        let rotateSound = null;
+        let lineClearSound = null;
+        let gameOverSound = null;
+
+        // Игровые переменные
+        let gameBoard = [];
+        let currentPiece = null;
+        let nextPiece = null;
+        let score = 0;
+        let level = 1;
+        let lines = 0;
+        let gameRunning = false;
+        let gamePaused = false;
+        let dropTime = 0;
+        let dropInterval = 1000; // 1 секунда
+
+        // Canvas элементы
+        const gameCanvas = document.getElementById('gameCanvas');
+        const nextCanvas = document.getElementById('nextCanvas');
+        const gameCtx = gameCanvas.getContext('2d');
+        const nextCtx = nextCanvas.getContext('2d');
+
+        // Инициализация игрового поля
+        function initBoard() {
+            gameBoard = [];
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                gameBoard[y] = [];
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    gameBoard[y][x] = null;
+                }
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Генерация новой фигуры
+        function generatePiece() {
+            if (nextPiece === null) {
+                nextPiece = {
+                    type: Object.keys(PIECES)[Math.floor(Math.random() * Object.keys(PIECES).length)],
+                    rotation: 0,
+                    x: Math.floor(BOARD_WIDTH / 2) - 1,
+                    y: 0
+                };
+            }
+
+            currentPiece = nextPiece;
+            nextPiece = {
+                type: Object.keys(PIECES)[Math.floor(Math.random() * Object.keys(PIECES).length)],
+                rotation: 0,
+                x: Math.floor(BOARD_WIDTH / 2) - 1,
+                y: 0
+            };
+
+            // Проверка на Game Over
+            if (checkCollision(currentPiece.type, currentPiece.x, currentPiece.y, currentPiece.rotation)) {
+                gameOver();
+                
+                // Обновляем язык для корректного отображения
+                updateLanguage();
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Проверка столкновений
+        function checkCollision(pieceType, x, y, rotation) {
+            const pieceData = PIECES[pieceType][rotation];
+            
+            for (let row = 0; row < pieceData.length; row++) {
+                for (let col = 0; col < pieceData[row].length; col++) {
+                    if (pieceData[row][col] !== ' ') {
+                        const newX = x + col;
+                        const newY = y + row;
+                        
+                        if (newX < 0 || newX >= BOARD_WIDTH || newY >= BOARD_HEIGHT) {
+                            // Обновляем язык для корректного отображения
+                            updateLanguage();
+                            return true;
+                        }
+                        
+                        if (newY >= 0 && gameBoard[newY][newX] !== null) {
+                            // Обновляем язык для корректного отображения
+                            updateLanguage();
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Движение фигуры
+        function movePiece(dx, dy) {
+            if (!currentPiece) return false;
+            
+            const newX = currentPiece.x + dx;
+            const newY = currentPiece.y + dy;
+            
+            if (!checkCollision(currentPiece.type, newX, newY, currentPiece.rotation)) {
+                currentPiece.x = newX;
+                currentPiece.y = newY;
+                
+                // Воспроизводим звук движения
+                if (dx !== 0) {
+                    playSound(moveSound);
+                }
+                
+                // Обновляем язык для корректного отображения
+                updateLanguage();
+                return true;
+            }
+            return false;
+        }
+
+        // Поворот фигуры
+        function rotatePiece() {
+            if (!currentPiece) return;
+            
+            const pieceType = currentPiece.type;
+            const currentRotation = currentPiece.rotation;
+            const nextRotation = (currentRotation + 1) % PIECES[pieceType].length;
+            
+            if (!checkCollision(pieceType, currentPiece.x, currentPiece.y, nextRotation)) {
+                currentPiece.rotation = nextRotation;
+                
+                // Воспроизводим звук поворота
+                playSound(rotateSound);
+                
+                // Обновляем язык для корректного отображения
+                updateLanguage();
+            }
+        }
+
+        // Закрепление фигуры
+        function lockPiece() {
+            if (!currentPiece) return;
+            
+            const pieceData = PIECES[currentPiece.type][currentPiece.rotation];
+            
+            for (let row = 0; row < pieceData.length; row++) {
+                for (let col = 0; col < pieceData[row].length; col++) {
+                    if (pieceData[row][col] !== ' ') {
+                        const gridX = currentPiece.x + col;
+                        const gridY = currentPiece.y + row;
+                        
+                        if (gridY >= 0 && gridY < BOARD_HEIGHT && gridX >= 0 && gridX < BOARD_WIDTH) {
+                            gameBoard[gridY][gridX] = currentPiece.type;
+                        }
+                    }
+                }
+            }
+            
+            currentPiece = null;
+            clearLines();
+            generatePiece();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Очистка заполненных линий
+        function clearLines() {
+            let linesToClear = [];
+            
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                if (gameBoard[y].every(cell => cell !== null)) {
+                    linesToClear.push(y);
+                }
+            }
+            
+            if (linesToClear.length > 0) {
+                // Удаление заполненных линий
+                for (let y of linesToClear.sort((a, b) => b - a)) {
+                    gameBoard.splice(y, 1);
+                    gameBoard.unshift(new Array(BOARD_WIDTH).fill(null));
+                }
+                
+                // Обновление счета
+                lines += linesToClear.length;
+                if (linesToClear.length === 1) {
+                    score += 100 * level;
+                } else if (linesToClear.length === 2) {
+                    score += 300 * level;
+                } else if (linesToClear.length === 3) {
+                    score += 500 * level;
+                } else if (linesToClear.length === 4) {
+                    score += 800 * level; // Тетрис!
+                }
+                
+                // Повышение уровня
+                level = Math.floor(lines / 10) + 1;
+                dropInterval = Math.max(100, 1000 - (level - 1) * 100);
+                
+                // Воспроизводим звук очистки линий
+                playSound(lineClearSound);
+                
+                updateUI();
+                
+                // Обновляем язык для корректного отображения
+                updateLanguage();
+                
+                // Обновляем язык для корректного отображения
+                updateLanguage();
+            }
+        }
+
+        // Отрисовка игрового поля
+        function drawBoard() {
+            gameCtx.fillStyle = '#f8f9fa';
+            gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            // Отрисовка сетки
+            gameCtx.strokeStyle = 'rgba(255, 182, 193, 0.3)';
+            gameCtx.lineWidth = 1;
+            
+            // Вертикальные линии
+            for (let x = 0; x <= BOARD_WIDTH; x++) {
+                gameCtx.beginPath();
+                gameCtx.moveTo(x * BLOCK_SIZE, 0);
+                gameCtx.lineTo(x * BLOCK_SIZE, gameCanvas.height);
+                gameCtx.stroke();
+            }
+            
+            // Горизонтальные линии
+            for (let y = 0; y <= BOARD_HEIGHT; y++) {
+                gameCtx.beginPath();
+                gameCtx.moveTo(0, y * BLOCK_SIZE);
+                gameCtx.lineTo(gameCanvas.width, y * BLOCK_SIZE);
+                gameCtx.stroke();
+            }
+            
+            // Отрисовка закрепленных блоков
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    if (gameBoard[y][x] !== null) {
+                        drawBlock(x, y, gameBoard[y][x]);
+                    }
+                }
+            }
+            
+            // Отрисовка текущей фигуры
+            if (currentPiece) {
+                drawPiece(currentPiece);
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Отрисовка блока
+        function drawBlock(x, y, type) {
+            const color = COLORS[type];
+            const xPos = x * BLOCK_SIZE;
+            const yPos = y * BLOCK_SIZE;
+            const radius = 4; // Радиус скругления углов
+            
+            // Создаем путь для скругленного прямоугольника
+            gameCtx.beginPath();
+            gameCtx.moveTo(xPos + radius, yPos);
+            gameCtx.lineTo(xPos + BLOCK_SIZE - radius, yPos);
+            gameCtx.quadraticCurveTo(xPos + BLOCK_SIZE, yPos, xPos + BLOCK_SIZE, yPos + radius);
+            gameCtx.lineTo(xPos + BLOCK_SIZE, yPos + BLOCK_SIZE - radius);
+            gameCtx.quadraticCurveTo(xPos + BLOCK_SIZE, yPos + BLOCK_SIZE, xPos + BLOCK_SIZE - radius, yPos + BLOCK_SIZE);
+            gameCtx.lineTo(xPos + radius, yPos + BLOCK_SIZE);
+            gameCtx.quadraticCurveTo(xPos, yPos + BLOCK_SIZE, xPos, yPos + BLOCK_SIZE - radius);
+            gameCtx.lineTo(xPos, yPos + radius);
+            gameCtx.quadraticCurveTo(xPos, yPos, xPos + radius, yPos);
+            gameCtx.closePath();
+            
+            // Усиленная тень для объема
+            gameCtx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+            gameCtx.shadowBlur = 6;
+            gameCtx.shadowOffsetX = 3;
+            gameCtx.shadowOffsetY = 3;
+            
+            // Основной цвет блока
+            gameCtx.fillStyle = color;
+            gameCtx.fill();
+            
+            // Сброс тени
+            gameCtx.shadowColor = 'transparent';
+            gameCtx.shadowBlur = 0;
+            gameCtx.shadowOffsetX = 0;
+            gameCtx.shadowOffsetY = 0;
+            
+            // Яркая белая рамка
+            gameCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            gameCtx.lineWidth = 2;
+            gameCtx.stroke();
+            
+            // Внутренний блик для 3D эффекта
+            const highlightGradient = gameCtx.createRadialGradient(
+                xPos + BLOCK_SIZE * 0.3, yPos + BLOCK_SIZE * 0.3, 0,
+                xPos + BLOCK_SIZE * 0.3, yPos + BLOCK_SIZE * 0.3, BLOCK_SIZE * 0.8
+            );
+            highlightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.6)');
+            highlightGradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.2)');
+            highlightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            gameCtx.fillStyle = highlightGradient;
+            gameCtx.fill();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Отрисовка фигуры
+        function drawPiece(piece) {
+            const pieceData = PIECES[piece.type][piece.rotation];
+            const color = COLORS[piece.type];
+            
+            for (let row = 0; row < pieceData.length; row++) {
+                for (let col = 0; col < pieceData[row].length; col++) {
+                    if (pieceData[row][col] !== ' ') {
+                        const x = (piece.x + col) * BLOCK_SIZE;
+                        const y = (piece.y + row) * BLOCK_SIZE;
+                        const radius = 4; // Радиус скругления углов
+                        
+                        // Создаем путь для скругленного прямоугольника
+                        gameCtx.beginPath();
+                        gameCtx.moveTo(x + radius, y);
+                        gameCtx.lineTo(x + BLOCK_SIZE - radius, y);
+                        gameCtx.quadraticCurveTo(x + BLOCK_SIZE, y, x + BLOCK_SIZE, y + radius);
+                        gameCtx.lineTo(x + BLOCK_SIZE, y + BLOCK_SIZE - radius);
+                        gameCtx.quadraticCurveTo(x + BLOCK_SIZE, y + BLOCK_SIZE, x + BLOCK_SIZE - radius, y + BLOCK_SIZE);
+                        gameCtx.lineTo(x + radius, y + BLOCK_SIZE);
+                        gameCtx.quadraticCurveTo(x, y + BLOCK_SIZE, x, y + BLOCK_SIZE - radius);
+                        gameCtx.lineTo(x, y + radius);
+                        gameCtx.quadraticCurveTo(x, y, x + radius, y);
+                        gameCtx.closePath();
+                        
+                        // Усиленная тень для объема
+                        gameCtx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                        gameCtx.shadowBlur = 8;
+                        gameCtx.shadowOffsetX = 4;
+                        gameCtx.shadowOffsetY = 4;
+                        
+                        // Основной цвет фигуры
+                        gameCtx.fillStyle = color;
+                        gameCtx.fill();
+                        
+                        // Сброс тени
+                        gameCtx.shadowColor = 'transparent';
+                        gameCtx.shadowBlur = 0;
+                        gameCtx.shadowOffsetX = 0;
+                        gameCtx.shadowOffsetY = 0;
+                        
+                        // Яркая белая рамка
+                        gameCtx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                        gameCtx.lineWidth = 2;
+                        gameCtx.stroke();
+                        
+                        // Внутренний блик для 3D эффекта
+                        const highlightGradient = gameCtx.createRadialGradient(
+                            x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.3, 0,
+                            x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.3, BLOCK_SIZE * 0.8
+                        );
+                        highlightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.7)');
+                        highlightGradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.3)');
+                        highlightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        
+                        gameCtx.fillStyle = highlightGradient;
+                        gameCtx.fill();
+                    }
+                }
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Отрисовка следующей фигуры
+        function drawNextPiece() {
+            nextCtx.fillStyle = '#f8f9fa';
+            nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+            
+            if (nextPiece) {
+                const pieceData = PIECES[nextPiece.type][0];
+                const color = COLORS[nextPiece.type];
+                
+                const offsetX = (nextCanvas.width - pieceData[0].length * BLOCK_SIZE) / 2;
+                const offsetY = (nextCanvas.height - pieceData.length * BLOCK_SIZE) / 2;
+                
+                for (let row = 0; row < pieceData.length; row++) {
+                    for (let col = 0; col < pieceData[row].length; col++) {
+                        if (pieceData[row][col] !== ' ') {
+                            const x = offsetX + col * BLOCK_SIZE;
+                            const y = offsetY + row * BLOCK_SIZE;
+                            const radius = 4; // Радиус скругления углов
+                            
+                            // Создаем путь для скругленного прямоугольника
+                            nextCtx.beginPath();
+                            nextCtx.moveTo(x + radius, y);
+                            nextCtx.lineTo(x + BLOCK_SIZE - radius, y);
+                            nextCtx.quadraticCurveTo(x + BLOCK_SIZE, y, x + BLOCK_SIZE, y + radius);
+                            nextCtx.lineTo(x + BLOCK_SIZE, y + BLOCK_SIZE - radius);
+                            nextCtx.quadraticCurveTo(x + BLOCK_SIZE, y + BLOCK_SIZE, x + BLOCK_SIZE - radius, y + BLOCK_SIZE);
+                            nextCtx.lineTo(x + radius, y + BLOCK_SIZE);
+                            nextCtx.quadraticCurveTo(x, y + BLOCK_SIZE, x, y + BLOCK_SIZE - radius);
+                            nextCtx.lineTo(x, y + radius);
+                            nextCtx.quadraticCurveTo(x, y, x + radius, y);
+                            nextCtx.closePath();
+                            
+                            // Усиленная тень для объема
+                            nextCtx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+                            nextCtx.shadowBlur = 6;
+                            nextCtx.shadowOffsetX = 3;
+                            nextCtx.shadowOffsetY = 3;
+                            
+                            // Основной цвет фигуры
+                            nextCtx.fillStyle = color;
+                            nextCtx.fill();
+                            
+                            // Сброс тени
+                            nextCtx.shadowColor = 'transparent';
+                            nextCtx.shadowBlur = 0;
+                            nextCtx.shadowOffsetX = 0;
+                            nextCtx.shadowOffsetY = 0;
+                            
+                            // Яркая белая рамка
+                            nextCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                            nextCtx.lineWidth = 2;
+                            nextCtx.stroke();
+                            
+                            // Внутренний блик для 3D эффекта
+                            const highlightGradient = nextCtx.createRadialGradient(
+                                x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.3, 0,
+                                x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.3, BLOCK_SIZE * 0.8
+                            );
+                            highlightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.6)');
+                            highlightGradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.2)');
+                            highlightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                            
+                            nextCtx.fillStyle = highlightGradient;
+                            nextCtx.fill();
+                        }
+                    }
+                }
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Обновление UI
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            document.getElementById('lines').textContent = lines;
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Game Over
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+            
+            // Воспроизводим звук Game Over
+            playSound(gameOverSound);
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Перезапуск игры
+        function restartGame() {
+            // Скрываем экран Game Over
+            document.getElementById('gameOver').style.display = 'none';
+            
+            // Сбрасываем состояние игры
+            score = 0;
+            level = 1;
+            lines = 0;
+            gameRunning = true;
+            gamePaused = false;
+            
+            // Инициализируем новую игру
+            initGame();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Пауза
+        function togglePause() {
+            if (gamePaused) {
+                gamePaused = false;
+                document.getElementById('pauseOverlay').style.display = 'none';
+            } else {
+                gamePaused = true;
+                document.getElementById('pauseOverlay').style.display = 'block';
+                
+                // Обновляем язык для корректного отображения
+                updateLanguage();
+            }
+        }
+
+        // Основной игровой цикл
+        function gameLoop(timestamp) {
+            if (!gameRunning || gamePaused) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            
+            if (timestamp - dropTime > dropInterval) {
+                if (!movePiece(0, 1)) {
+                    lockPiece();
+                }
+                dropTime = timestamp;
+            }
+            
+            drawBoard();
+            drawNextPiece();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Обработка клавиш
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch (e.code) {
+                case 'ArrowLeft':
+                    if (!gamePaused) movePiece(-1, 0);
+                    break;
+                case 'ArrowRight':
+                    if (!gamePaused) movePiece(1, 0);
+                    break;
+                case 'ArrowDown':
+                    if (!gamePaused) movePiece(0, 1);
+                    break;
+                case 'ArrowUp':
+                    if (!gamePaused) rotatePiece();
+                    break;
+                case 'Space':
+                    if (!gamePaused) {
+                        while (movePiece(0, 1)) {}
+                        lockPiece();
+                    }
+                    break;
+                case 'KeyP':
+                    togglePause();
+                    break;
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        });
+
+        // Инициализация игры
+        function initGame() {
+            initBoard();
+            score = 0;
+            level = 1;
+            lines = 0;
+            dropInterval = 1000;
+            updateUI();
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Начало игры
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            initGame();
+            generatePiece();
+            gameRunning = true;
+            gamePaused = false;
+            dropTime = performance.now();
+            requestAnimationFrame(gameLoop);
+            
+            // Запускаем фоновую музыку
+            if (backgroundMusic && soundEnabled) {
+                backgroundMusic.play();
+            }
+            
+            // Обновляем язык для корректного отображения
+            updateLanguage();
+        }
+
+        // Функция смены языка
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Обновление активной кнопки
+            document.getElementById('langRu').classList.toggle('active', lang === 'ru');
+            document.getElementById('langEn').classList.toggle('active', lang === 'en');
+            
+            // Обновление всех текстов
+            updateLanguage();
+        }
+
+        // Функция переключения звука
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const soundBtn = document.getElementById('soundToggle');
+            
+            if (soundEnabled) {
+                soundBtn.textContent = '🔊';
+                soundBtn.classList.remove('muted');
+                if (backgroundMusic) {
+                    backgroundMusic.volume = 0.3;
+                }
+            } else {
+                soundBtn.textContent = '🔇';
+                soundBtn.classList.add('muted');
+                if (backgroundMusic) {
+                    backgroundMusic.volume = 0;
+                }
+            }
+        }
+
+        // Функция воспроизведения звука
+        function playSound(sound) {
+            if (soundEnabled && sound) {
+                sound.currentTime = 0;
+                sound.play().catch(e => {}); // Игнорируем ошибки воспроизведения звука
+            }
+        }
+
+        // Функция инициализации звуков
+        function initSounds() {
+            // Создаем простые звуки с помощью Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Звук движения
+            moveSound = createBeepSound(audioContext, 800, 0.1);
+            
+            // Звук поворота
+            rotateSound = createBeepSound(audioContext, 1200, 0.15);
+            
+            // Звук очистки линии
+            lineClearSound = createBeepSound(audioContext, 2000, 0.2);
+            
+            // Звук Game Over
+            gameOverSound = createBeepSound(audioContext, 400, 0.3);
+            
+            // Фоновая музыка (простая мелодия)
+            backgroundMusic = createBackgroundMusic(audioContext);
+        }
+
+        // Создание простого звука
+        function createBeepSound(audioContext, frequency, duration) {
+            return function() {
+                if (!soundEnabled) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            };
+        }
+
+        // Создание фоновой музыки
+        function createBackgroundMusic(audioContext) {
+            const notes = [262, 330, 392, 523, 392, 330]; // До, Ми, Соль, До, Соль, Ми
+            let currentNote = 0;
+            
+            function playNextNote() {
+                if (!soundEnabled) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(notes[currentNote], audioContext.currentTime);
+                oscillator.type = 'triangle';
+                
+                gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+                
+                currentNote = (currentNote + 1) % notes.length;
+                
+                setTimeout(playNextNote, 1000);
+            }
+            
+            return { play: playNextNote };
+        }
+
+        // Обновление языка во всех элементах
+        function updateLanguage() {
+            const t = TRANSLATIONS[currentLanguage];
+            
+            // Стартовый экран
+            document.querySelector('#startScreen h1').textContent = t.title;
+            document.querySelector('#startScreen p').textContent = t.subtitle;
+            document.querySelector('#startScreen button').textContent = t.startButton;
+            
+            // Информационная панель
+            document.querySelector('.next-piece h3').textContent = t.nextPiece;
+            document.querySelector('.score-info h3').textContent = t.score;
+            document.querySelector('.score-info p:nth-child(2)').innerHTML = `${t.points}: <span id="score">${score}</span>`;
+            document.querySelector('.score-info p:nth-child(3)').innerHTML = `${t.level}: <span id="level">${level}</span>`;
+            document.querySelector('.score-info p:nth-child(4)').innerHTML = `${t.lines}: <span id="lines">${lines}</span>`;
+            
+            // Управление
+            document.querySelector('.controls h3').textContent = t.controls;
+            document.querySelector('.controls div:nth-child(2)').innerHTML = `<span class="control-key">←</span> <span class="control-key">→</span> ${t.movement}`;
+            document.querySelector('.controls div:nth-child(3)').innerHTML = `<span class="control-key">↑</span> ${t.rotation}`;
+            document.querySelector('.controls div:nth-child(4)').innerHTML = `<span class="control-key">↓</span> ${t.fastDrop}`;
+            document.querySelector('.controls div:nth-child(5)').innerHTML = `<span class="control-key">${t.spacebar}</span> ${t.instantDrop}`;
+            document.querySelector('.controls div:nth-child(6)').innerHTML = `<span class="control-key">P</span> ${t.pause}`;
+            
+            // Game Over
+            document.querySelector('#gameOver h2').textContent = t.gameOver;
+            document.querySelector('#gameOver p').innerHTML = `${t.finalScore}: <span id="finalScore">${score}</span>`;
+            document.querySelector('#gameOver button').textContent = t.playAgain;
+            
+            // Пауза
+            document.querySelector('#pauseOverlay h2').textContent = t.pauseTitle;
+            document.querySelector('#pauseOverlay p').textContent = t.pauseText;
+        }
+
+        // Инициализация при загрузке страницы
+        window.addEventListener('load', () => {
+            initGame();
+            updateLanguage(); // Применяем язык по умолчанию
+            initSounds(); // Инициализируем звуки
+        });
+    </script>
+</body>
+</html>

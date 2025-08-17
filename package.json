@@ -1,0 +1,43 @@
+{
+  "name": "tetris-disney",
+  "version": "1.0.0",
+  "description": "Полнофункциональная веб-версия игры Тетрис в стиле Disney с многоязычным интерфейсом и звуковым сопровождением",
+  "main": "tetris_web.html",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "dev": "python3 -m http.server 8000",
+    "serve": "python3 -m http.server 8000",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "tetris",
+    "disney",
+    "game",
+    "html5",
+    "canvas",
+    "javascript",
+    "css3",
+    "web-audio",
+    "multilingual",
+    "russian",
+    "english"
+  ],
+  "author": "Ваше имя <your.email@example.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-username/tetris-disney.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/tetris-disney/issues"
+  },
+  "homepage": "https://github.com/your-username/tetris-disney#readme",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead"
+  ]
+}
